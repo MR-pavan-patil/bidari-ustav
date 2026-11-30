@@ -542,6 +542,12 @@
       return;
     }
 
+    const screenshotInput = document.getElementById('screenshotUpload');
+    if (!screenshotInput || !screenshotInput.files || !screenshotInput.files[0]) {
+      showToast('Please upload your payment screenshot before continuing.', 'error');
+      return;
+    }
+
     isSubmitting = true;
     showLoading('Saving payment details...');
     disableButton('completePaymentBtn');
@@ -551,37 +557,51 @@
     formData.paymentStatus = 'PENDING VERIFICATION';
 
     // Handle screenshot
-    const screenshotInput = document.getElementById('screenshotUpload');
-    let screenshotBase64 = '';
-    if (screenshotInput && screenshotInput.files[0]) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        screenshotBase64 = e.target.result;
-        formData.screenshotBase64 = screenshotBase64;
-        finishPayment();
-      };
-      reader.readAsDataURL(screenshotInput.files[0]);
-    } else {
-      finishPayment();
-    }
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      formData.screenshotBase64 = e.target.result;
+      await finishPayment();
+    };
+    reader.onerror = () => {
+      isSubmitting = false;
+      hideLoading();
+      const button = document.getElementById('completePaymentBtn');
+      if (button) button.disabled = false;
+      showToast('Could not read the screenshot. Please select it again.', 'error');
+    };
+    reader.readAsDataURL(screenshotInput.files[0]);
   };
 
-  function finishPayment() {
+  async function finishPayment() {
     // Update in backend
     if (CONFIG.APPS_SCRIPT_URL) {
-      fetch(CONFIG.APPS_SCRIPT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'updatePayment',
-          data: {
-            registrationId: formData.registrationId,
-            utrNumber: formData.utrNumber,
-            paymentStatus: formData.paymentStatus,
-            screenshotBase64: formData.screenshotBase64 || uploadedFiles.screenshot || '',
-          }
-        })
-      }).catch(err => console.error('Payment update error:', err));
+      try {
+        const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'updatePayment',
+            data: {
+              registrationId: formData.registrationId,
+              utrNumber: formData.utrNumber,
+              paymentStatus: formData.paymentStatus,
+              screenshotBase64: formData.screenshotBase64 || uploadedFiles.screenshot || '',
+            }
+          })
+        });
+        const result = await response.json();
+        if (!response.ok || !result || !result.success) {
+          throw new Error((result && result.error) || 'Payment details could not be saved.');
+        }
+      } catch (err) {
+        console.error('Payment update error:', err);
+        isSubmitting = false;
+        hideLoading();
+        const button = document.getElementById('completePaymentBtn');
+        if (button) button.disabled = false;
+        showToast(err.message || 'Payment details could not be saved. Please try again.', 'error');
+        return;
+      }
     }
 
     // Update local
