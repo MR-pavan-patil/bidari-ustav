@@ -433,13 +433,6 @@
   window.submitRegistration = function () {
     if (isSubmitting) return;
 
-    // Check for duplicate submission
-    const prevId = sessionStorage.getItem(CONFIG.SUBMISSION_KEY);
-    if (prevId) {
-      showToast('You have already submitted a registration in this session.', 'warning');
-      return;
-    }
-
     isSubmitting = true;
     showLoading('Submitting your registration...');
     disableButton('submitBtn');
@@ -516,9 +509,6 @@
   function onSubmissionSuccess() {
     isSubmitting = false;
     hideLoading();
-
-    // Mark as submitted to prevent duplicates
-    sessionStorage.setItem(CONFIG.SUBMISSION_KEY, registrationId);
 
     // Set the registration ID in payment step
     const payRegId = document.getElementById('paymentRegId');
