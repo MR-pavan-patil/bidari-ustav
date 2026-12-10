@@ -41,8 +41,6 @@ function renderFooter() {
           <h4 class="footer-col-title">Quick Links</h4>
           <ul class="footer-col-links">
             <li><a href="index.html">Home</a></li>
-            <li><a href="registration.html" style="color: var(--gold); font-weight: 600;">🎵 Register (Utsav 2026)</a></li>
-            <li><a href="registration-download.html">Download Pass / Receipt</a></li>
             <li><a href="commit.html">About us</a></li>
             <li><a href="Event.html">Events</a></li>
             <li><a href="index.html#contact">Contact</a></li>

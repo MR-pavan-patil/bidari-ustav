@@ -611,18 +611,21 @@ function handleUpdatePayment(data) {
     return { success: false, error: 'Registration record not found.' };
   }
 
+  if (!data.screenshotBase64) {
+    return { success: false, error: 'Payment screenshot was not received. Please select the image and try again.' };
+  }
+
+  // Upload first; do not report payment details as saved unless the screenshot URL exists.
+  var screenUrl = saveFileToDrive(data.screenshotBase64, 'Payment_' + regId, 'Payment Proofs');
+  if (!screenUrl) {
+    return { success: false, error: 'Screenshot upload failed. Check Apps Script Drive access and the upload folder, then try again.' };
+  }
+
   // Update UTR
   sheet.getRange(rowIdx, map['UPI Transaction ID'] + 1).setValue(utr);
   sheet.getRange(rowIdx, map['Payment Status'] + 1).setValue('PENDING VERIFICATION');
   sheet.getRange(rowIdx, map['Last Updated'] + 1).setValue(new Date());
-
-  // Handle Screenshot if provided
-  if (data.screenshotBase64) {
-    var screenUrl = saveFileToDrive(data.screenshotBase64, 'Payment_' + regId, 'Payment Proofs');
-    if (screenUrl) {
-      sheet.getRange(rowIdx, map['Payment Screenshot URL'] + 1).setValue(screenUrl);
-    }
-  }
+  sheet.getRange(rowIdx, map['Payment Screenshot URL'] + 1).setValue(screenUrl);
 
   // Update/Append in Payments tab
   var fee = Number(sheet.getRange(rowIdx, map['Registration Fee'] + 1).getValue() || 200);
@@ -1588,8 +1591,13 @@ function saveFileToDrive(base64Data, filenamePrefix, subfolderName) {
     }
 
     var file = targetFolder.createFile(blob);
-    // Keep internal file private / viewable by link
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    // Public link sharing can be blocked by Workspace policy. Keep the file URL
+    // and its inherited folder permissions even when sharing settings are restricted.
+    try {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (sharingErr) {
+      Logger.log('Could not enable anyone-with-link sharing; using inherited Drive permissions: ' + sharingErr.toString());
+    }
     return file.getUrl();
   } catch (err) {
     Logger.log('Drive file upload error: ' + err.toString());
