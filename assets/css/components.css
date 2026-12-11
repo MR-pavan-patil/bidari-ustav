@@ -110,7 +110,7 @@
 
 .nav-brand-text {
   font-family: var(--font-serif);
-  font-size: 1.15rem;
+  font-size: 1.4rem;
   font-weight: 700;
   color: var(--text);
   line-height: 1;
@@ -119,9 +119,10 @@
 .nav-brand-text span {
   color: var(--gold);
   display: block;
-  font-size: 0.65rem;
+  font-size: 0.52rem;
   font-family: var(--font-sans);
-  letter-spacing: 0.15em;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
   font-weight: 600;
 }
 
@@ -1266,15 +1267,15 @@ body {
     flex-shrink: 0;
   }
   .nav-brand-text {
-    font-size: 0.95rem;
+    font-size: 1.05rem;
     line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .nav-brand-text span {
-    font-size: 0.55rem;
-    letter-spacing: 0.1em;
+    font-size: 0.42rem;
+    letter-spacing: 0.02em;
   }
   .nav-toggle {
     width: 38px;
